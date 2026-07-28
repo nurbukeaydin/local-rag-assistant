@@ -26,16 +26,14 @@ The goal of this project is to build an offline question-answering assistant tha
 ## Project Architecture
 
 ```text
-User Question
-      ↓
-Question Embedding
-      ↓
-Vector Similarity Search
-      ↓
-Relevant Document Chunks
-      ↓
-Augmented Prompt
-      ↓
-Foundry Local LLM
-      ↓
-Source-Grounded Answer
+local-rag-assistant/
+├── data/
+├── database/
+├── exercises/
+├── internship_notes/
+├── src/
+├── main.py
+├── requirements.txt
+├── README.md
+└── .gitignore
+```
