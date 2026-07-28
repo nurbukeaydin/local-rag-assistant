@@ -26,6 +26,24 @@ The goal of this project is to build an offline question-answering assistant tha
 ## Project Architecture
 
 ```text
+User Question
+      ↓
+Question Embedding
+      ↓
+Vector Similarity Search
+      ↓
+Relevant Document Chunks
+      ↓
+Augmented Prompt
+      ↓
+Foundry Local LLM
+      ↓
+Source-Grounded Answer
+```
+
+## Project Structure
+
+```text
 local-rag-assistant/
 ├── data/
 ├── database/
