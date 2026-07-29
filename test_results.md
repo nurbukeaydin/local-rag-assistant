@@ -44,7 +44,6 @@ Each test will be evaluated according to the following criteria:
 3. Some valid locally generated answers take approximately four seconds. This remains acceptable for the selected local model and hardware.
 4. Lower-ranked chunks may be loosely related, but only chunks passing the threshold are now used as context.
 
-
 ## Improvement Verification
 
 A minimum similarity threshold of `0.55` was added to prevent weak retrieval results from being used as reliable context.
