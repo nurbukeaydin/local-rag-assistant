@@ -44,12 +44,6 @@ Each test will be evaluated according to the following criteria:
 3. Some valid locally generated answers take approximately four seconds. This remains acceptable for the selected local model and hardware.
 4. Lower-ranked chunks may be loosely related, but only chunks passing the threshold are now used as context.
 
-## Planned Improvements
-
-1. Add a minimum similarity threshold so weak retrieval results are not treated as reliable context.
-2. Return the fallback response before calling the chat model when no chunk passes the threshold.
-3. Strengthen the system prompt so answers remain concise.
-4. Continue using three chunks for well-matched queries, but avoid passing unrelated chunks to the model.
 
 ## Improvement Verification
 
