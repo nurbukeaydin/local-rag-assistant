@@ -1,0 +1,3 @@
+A text embedding is a numerical vector representation of text. Embedding models convert words, sentences, or document passages into lists of numbers that capture their semantic meaning.
+
+Texts with similar meanings usually have embedding vectors that are close to each other. A RAG system can compare a user's question embedding with stored document embeddings by using cosine similarity and retrieve the most relevant document chunks.

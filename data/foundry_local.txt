@@ -1,0 +1,3 @@
+Microsoft Foundry Local is an on-device AI runtime and SDK that allows language models and embedding models to run directly on a user's computer. It supports local inference without requiring user data to be sent to a cloud service.
+
+Foundry Local can download, load, and manage optimized AI models for the available hardware. After a model has been downloaded, applications can use it locally and can continue working without an internet connection.

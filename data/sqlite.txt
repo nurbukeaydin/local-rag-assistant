@@ -1,0 +1,3 @@
+SQLite is a lightweight, serverless, self-contained relational database. It stores the complete database in a single local file and does not require a separate database server.
+
+In this RAG project, SQLite stores each document chunk together with its source name and embedding vector. The application can read these records later and compare their embeddings with a user's query embedding.
