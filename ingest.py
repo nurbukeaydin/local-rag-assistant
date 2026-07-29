@@ -20,13 +20,21 @@ def split_document(document_text):
 
 
 def read_documents():
-    """Read all text files and return their paragraph chunks."""
+    """Read text documents and prepare their paragraph chunks."""
+    if not DATA_DIRECTORY.exists():
+        raise FileNotFoundError(
+            "data klasörü bulunamadı."
+        )
+
+    document_paths = sorted(
+        DATA_DIRECTORY.glob("*.txt")
+    )
     chunk_records = []
 
-    document_paths = sorted(DATA_DIRECTORY.glob("*.txt"))
-
     for document_path in document_paths:
-        document_text = document_path.read_text(encoding="utf-8")
+        document_text = document_path.read_text(
+            encoding="utf-8"
+        )
         chunks = split_document(document_text)
 
         print(
@@ -34,7 +42,10 @@ def read_documents():
             f"{len(chunks)} chunk oluşturuldu."
         )
 
-        for chunk_index, chunk in enumerate(chunks, start=1):
+        for chunk_index, chunk in enumerate(
+            chunks,
+            start=1,
+        ):
             chunk_records.append(
                 {
                     "source": document_path.name,
@@ -47,7 +58,7 @@ def read_documents():
 
 
 def create_database(connection):
-    """Create the SQLite table used by the knowledge base."""
+    """Create and reset the knowledge-base table."""
     cursor = connection.cursor()
 
     cursor.execute(
@@ -62,15 +73,22 @@ def create_database(connection):
         """
     )
 
-    # Ingestion can safely be run again after documents change.
+    # Rebuild the knowledge base whenever ingestion runs.
     cursor.execute("DELETE FROM document_chunks")
 
-    connection.commit()
 
-
-def save_chunks(connection, chunk_records, embeddings):
-    """Store chunk text and embedding vectors in SQLite."""
-    cursor = connection.cursor()
+def save_chunks(
+    connection,
+    chunk_records,
+    embeddings,
+):
+    """Store chunk metadata and embedding vectors in SQLite."""
+    if len(chunk_records) != len(embeddings):
+        raise RuntimeError(
+            "Chunk ve embedding sayıları eşleşmiyor: "
+            f"{len(chunk_records)} chunk, "
+            f"{len(embeddings)} embedding."
+        )
 
     rows = []
 
@@ -87,6 +105,8 @@ def save_chunks(connection, chunk_records, embeddings):
             )
         )
 
+    cursor = connection.cursor()
+
     cursor.executemany(
         """
         INSERT INTO document_chunks (
@@ -100,11 +120,12 @@ def save_chunks(connection, chunk_records, embeddings):
         rows,
     )
 
-    connection.commit()
 
-
-def verify_database(connection):
-    """Verify how many chunks were stored."""
+def verify_database(
+    connection,
+    expected_chunk_count,
+):
+    """Verify stored records and display their metadata."""
     cursor = connection.cursor()
 
     cursor.execute(
@@ -114,9 +135,19 @@ def verify_database(connection):
         """
     )
 
-    chunk_count = cursor.fetchone()[0]
+    stored_chunk_count = cursor.fetchone()[0]
 
-    print(f"\nSQLite'a kaydedilen chunk sayısı: {chunk_count}")
+    print(
+        "\nSQLite'a kaydedilen chunk sayısı: "
+        f"{stored_chunk_count}"
+    )
+
+    if stored_chunk_count != expected_chunk_count:
+        raise RuntimeError(
+            "Veritabanı doğrulaması başarısız: "
+            f"{expected_chunk_count} kayıt bekleniyordu, "
+            f"{stored_chunk_count} kayıt bulundu."
+        )
 
     cursor.execute(
         """
@@ -136,24 +167,43 @@ def verify_database(connection):
 
 
 def main():
-    document_paths, chunk_records = read_documents()
+    try:
+        document_paths, chunk_records = read_documents()
+    except FileNotFoundError as error:
+        print(error)
+        return
 
     if not document_paths:
-        print("data klasöründe hiçbir .txt dosyası bulunamadı.")
+        print(
+            "data klasöründe hiçbir .txt dosyası "
+            "bulunamadı."
+        )
         return
 
     if not chunk_records:
-        print("Dokümanlardan hiçbir chunk oluşturulamadı.")
+        print(
+            "Dokümanlardan hiçbir chunk oluşturulamadı."
+        )
         return
 
-    print(f"\nToplam doküman sayısı: {len(document_paths)}")
-    print(f"Toplam chunk sayısı: {len(chunk_records)}")
+    print(
+        f"\nToplam doküman sayısı: "
+        f"{len(document_paths)}"
+    )
+    print(
+        f"Toplam chunk sayısı: "
+        f"{len(chunk_records)}"
+    )
 
-    config = Configuration(app_name="local_rag_assistant")
+    config = Configuration(
+        app_name="local_rag_assistant"
+    )
     FoundryLocalManager.initialize(config)
 
     manager = FoundryLocalManager.instance
-    model = manager.catalog.get_model(EMBEDDING_MODEL)
+    model = manager.catalog.get_model(
+        EMBEDDING_MODEL
+    )
 
     model_loaded = False
 
@@ -165,7 +215,9 @@ def main():
         model.load()
         model_loaded = True
 
-        embedding_client = model.get_embedding_client()
+        embedding_client = (
+            model.get_embedding_client()
+        )
 
         chunk_texts = [
             chunk_record["content"]
@@ -175,7 +227,9 @@ def main():
         print("Chunk embedding'leri oluşturuluyor...")
 
         embedding_response = (
-            embedding_client.generate_embeddings(chunk_texts)
+            embedding_client.generate_embeddings(
+                chunk_texts
+            )
         )
 
         embeddings = [
@@ -183,22 +237,41 @@ def main():
             for item in embedding_response.data
         ]
 
-        print(f"Üretilen embedding sayısı: {len(embeddings)}")
+        print(
+            f"Üretilen embedding sayısı: "
+            f"{len(embeddings)}"
+        )
 
+        if len(embeddings) != len(chunk_records):
+            raise RuntimeError(
+                "Embedding üretimi tamamlanamadı: "
+                f"{len(chunk_records)} embedding "
+                f"bekleniyordu, {len(embeddings)} üretildi."
+            )
+
+        # The context manager commits only if all operations succeed.
         with sqlite3.connect(DATABASE_PATH) as connection:
             create_database(connection)
+
             save_chunks(
                 connection,
                 chunk_records,
                 embeddings,
             )
-            verify_database(connection)
+
+            verify_database(
+                connection,
+                expected_chunk_count=len(chunk_records),
+            )
 
         print("\nIngestion başarıyla tamamlandı.")
 
     finally:
         if model_loaded:
-            print("\nEmbedding modeli bellekten kaldırılıyor...")
+            print(
+                "\nEmbedding modeli "
+                "bellekten kaldırılıyor..."
+            )
             model.unload()
 
 
