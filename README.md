@@ -45,11 +45,8 @@ Source-Grounded Answer
 
 ```text
 local-rag-assistant/
-├── data/
-├── database/
-├── exercises/
-├── internship_notes/
-├── src/
+├── embedding_demo.py
+├── hello_model.py
 ├── main.py
 ├── requirements.txt
 ├── README.md
