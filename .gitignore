@@ -18,3 +18,6 @@ __pycache__/
 *.db-journal
 *.db-shm
 *.db-wal
+
+# Generated SQLite database
+documents.db
