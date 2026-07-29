@@ -1,3 +1,5 @@
+from time import perf_counter
+
 from foundry_local_sdk import Configuration, FoundryLocalManager
 
 from retrieval import get_top_chunks
@@ -6,6 +8,8 @@ from retrieval import get_top_chunks
 EMBEDDING_MODEL = "qwen3-embedding-0.6b"
 CHAT_MODEL = "phi-3.5-mini"
 TOP_K = 3
+SIMILARITY_THRESHOLD = 0.55
+FALLBACK_ANSWER = "I do not know based on the provided context."
 
 
 def build_context(chunks):
@@ -49,8 +53,16 @@ def answer_query(
     )
 
     show_retrieved_chunks(top_chunks)
+    relevant_chunks = [
+        chunk
+        for chunk in top_chunks
+        if chunk["score"] >= SIMILARITY_THRESHOLD
+    ]
 
-    context = build_context(top_chunks)
+    if not relevant_chunks:
+        return FALLBACK_ANSWER, []
+
+    context = build_context(relevant_chunks)
 
     messages = [
         {
@@ -135,11 +147,15 @@ def main():
                 print("Lütfen bir soru girin.")
                 continue
 
+            start_time = perf_counter()
+
             answer, sources = answer_query(
-                question,
-                embedding_client,
-                chat_client,
+                   question,
+                   embedding_client,
+                   chat_client,
             )
+
+            response_time = perf_counter() - start_time
 
             print("\n--- GENERATED ANSWER ---")
             print(answer)
@@ -148,6 +164,8 @@ def main():
 
             for source in sources:
                 print(f"- {source}")
+
+            print(f"\nResponse time: {response_time:.2f} seconds")
 
     finally:
         if chat_model_loaded:
