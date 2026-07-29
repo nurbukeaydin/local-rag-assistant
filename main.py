@@ -13,7 +13,7 @@ FALLBACK_ANSWER = "I do not know based on the provided context."
 
 
 def build_context(chunks):
-    """Combine retrieved chunks into a single context."""
+    """Combine retrieved chunks into a single prompt context."""
     context_parts = []
 
     for chunk in chunks:
@@ -29,7 +29,7 @@ def build_context(chunks):
 
 
 def show_retrieved_chunks(chunks):
-    """Log retrieved chunks so retrieval can be verified."""
+    """Display retrieved chunks for debugging and verification."""
     print("\n--- RETRIEVED CHUNKS ---")
 
     for rank, chunk in enumerate(chunks, start=1):
@@ -45,7 +45,7 @@ def answer_query(
     embedding_client,
     chat_client,
 ):
-    """Retrieve context and generate a grounded answer."""
+    """Retrieve relevant context and generate a grounded answer."""
     top_chunks = get_top_chunks(
         user_question,
         embedding_client,
@@ -53,6 +53,7 @@ def answer_query(
     )
 
     show_retrieved_chunks(top_chunks)
+
     relevant_chunks = [
         chunk
         for chunk in top_chunks
@@ -91,7 +92,7 @@ def answer_query(
 
     sources = []
 
-    for chunk in top_chunks:
+    for chunk in relevant_chunks:
         source_label = (
             f"{chunk['source']} "
             f"(chunk {chunk['chunk_index']})"
@@ -129,7 +130,7 @@ def main():
         chat_model_loaded = True
 
         embedding_client = (
-        embedding_model.get_embedding_client()
+            embedding_model.get_embedding_client()
         )
         chat_client = chat_model.get_chat_client()
 
@@ -150,9 +151,9 @@ def main():
             start_time = perf_counter()
 
             answer, sources = answer_query(
-                   question,
-                   embedding_client,
-                   chat_client,
+                question,
+                embedding_client,
+                chat_client,
             )
 
             response_time = perf_counter() - start_time
@@ -165,7 +166,10 @@ def main():
             for source in sources:
                 print(f"- {source}")
 
-            print(f"\nResponse time: {response_time:.2f} seconds")
+            print(
+                f"\nResponse time: "
+                f"{response_time:.2f} seconds"
+            )
 
     finally:
         if chat_model_loaded:
@@ -175,5 +179,7 @@ def main():
         if embedding_model_loaded:
             print("Embedding modeli bellekten kaldırılıyor...")
             embedding_model.unload()
+
+
 if __name__ == "__main__":
     main()
